@@ -1,0 +1,14 @@
+*.iml
+.gradle
+/local.properties
+/.idea
+.DS_Store
+/build
+/composeApp/build
+/captures
+.externalNativeBuild
+.cxx
+/iosApp/iosApp.xcodeproj/project.xcworkspace/xcuserdata/
+/iosApp/iosApp.xcodeproj/xcuserdata/
+/iosApp/build
+/kotlin-js-store

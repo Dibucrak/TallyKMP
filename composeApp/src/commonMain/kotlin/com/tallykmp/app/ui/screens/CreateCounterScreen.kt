@@ -8,14 +8,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,6 +22,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.SportsEsports
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.tallykmp.app.ui.components.TallyCircleIconButton
@@ -52,6 +55,8 @@ fun CreateCounterScreen(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val ext = TallyTheme.extendedColors
+    val radii = TallyTheme.radii
+    val isGaming = TallyTheme.isGaming
 
     var title by remember { mutableStateOf("") }
     var goalText by remember { mutableStateOf("10") }
@@ -111,7 +116,7 @@ fun CreateCounterScreen(
         ) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(TallyDimens.RadiusLg),
+                shape = RoundedCornerShape(radii.lg),
                 color = ext.cardSurface,
                 border = BorderStroke(1.dp, colorScheme.outlineVariant),
             ) {
@@ -119,6 +124,45 @@ fun CreateCounterScreen(
                     modifier = Modifier.padding(TallyDimens.GutterLg),
                     verticalArrangement = Arrangement.spacedBy(TallyDimens.GutterLg),
                 ) {
+                    // Gaming Quest Header (shown only in Gaming HUD style)
+                    if (isGaming) {
+                        Column(verticalArrangement = Arrangement.spacedBy(TallyDimens.GutterSm)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(radii.sm))
+                                        .background(colorScheme.primary.copy(alpha = 0.15f))
+                                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.SportsEsports,
+                                        contentDescription = null,
+                                        tint = colorScheme.primary,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                    Text(
+                                        text = "NUEVA MISIÓN",
+                                        style = TallyTheme.typography.labelSm,
+                                        color = colorScheme.primary,
+                                    )
+                                }
+
+                                Text(
+                                    text = "+50 XP AL COMPLETAR",
+                                    style = TallyTheme.typography.monoSm,
+                                    color = colorScheme.secondary,
+                                )
+                            }
+                            HorizontalDivider(thickness = 1.dp, color = ext.subtleDivider)
+                        }
+                    }
+
                     // Counter Title Input
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
@@ -211,7 +255,7 @@ fun CreateCounterScreen(
                                     modifier = Modifier
                                         .weight(1f)
                                         .tallyClickableWithScale { selectedStep = stepOption },
-                                    shape = RoundedCornerShape(TallyDimens.RadiusMd),
+                                    shape = RoundedCornerShape(radii.md),
                                     color = if (active) colorScheme.primary else ext.controlSurface,
                                     border = if (active) null else BorderStroke(1.dp, colorScheme.outlineVariant),
                                 ) {
@@ -247,12 +291,13 @@ fun CreateCounterScreen(
                         enabled = canSubmit,
                         pressedScale = 0.98f,
                         onClick = {
-                            if (canSubmit && parsedGoal != null) {
-                                onCreate(title.trim(), parsedGoal, selectedStep)
+                            val validGoal = parsedGoal
+                            if (canSubmit && validGoal != null) {
+                                onCreate(title.trim(), validGoal, selectedStep)
                             }
                         },
                     ),
-                shape = RoundedCornerShape(TallyDimens.RadiusXl),
+                shape = RoundedCornerShape(radii.xl),
                 color = if (canSubmit) colorScheme.primary else colorScheme.primary.copy(alpha = 0.45f),
             ) {
                 Box(
@@ -273,7 +318,7 @@ fun CreateCounterScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .tallyClickableWithScale(onClick = onCancel),
-                shape = RoundedCornerShape(TallyDimens.RadiusXl),
+                shape = RoundedCornerShape(radii.xl),
                 color = ext.controlSurface,
                 border = BorderStroke(1.dp, colorScheme.outlineVariant),
             ) {

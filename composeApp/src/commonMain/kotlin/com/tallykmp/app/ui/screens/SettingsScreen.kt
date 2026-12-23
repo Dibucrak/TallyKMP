@@ -19,6 +19,8 @@ import androidx.compose.material.icons.outlined.Celebration
 import androidx.compose.material.icons.outlined.Contrast
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -32,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.tallykmp.app.model.AppSettings
+import com.tallykmp.app.model.InterfaceStyle
 import com.tallykmp.app.model.ThemeMode
 import com.tallykmp.app.ui.components.MainTab
 import com.tallykmp.app.ui.components.TallyBottomNavBar
@@ -46,6 +49,7 @@ fun SettingsScreen(
     settings: AppSettings,
     isDark: Boolean,
     onToggleTheme: () -> Unit,
+    onSelectInterfaceStyle: (InterfaceStyle) -> Unit,
     onSelectThemeMode: (ThemeMode) -> Unit,
     onToggleHapticFeedback: (Boolean) -> Unit,
     onToggleGoalReachedAlert: (Boolean) -> Unit,
@@ -53,6 +57,7 @@ fun SettingsScreen(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val ext = TallyTheme.extendedColors
+    val radii = TallyTheme.radii
 
     Column(
         modifier = Modifier
@@ -103,17 +108,17 @@ fun SettingsScreen(
                 .padding(horizontal = TallyDimens.PageMargin, vertical = TallyDimens.GutterMd),
             verticalArrangement = Arrangement.spacedBy(TallyDimens.GutterLg),
         ) {
-            // Theme Selector Section
+            // Interface Style Selector (Clásico vs Gaming HUD)
             Column(verticalArrangement = Arrangement.spacedBy(TallyDimens.GutterSm)) {
                 Text(
-                    text = "Apariencia",
+                    text = "Estilo de interfaz",
                     style = TallyTheme.typography.labelSm,
                     color = colorScheme.onSurfaceVariant,
                 )
 
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(TallyDimens.RadiusLg),
+                    shape = RoundedCornerShape(radii.lg),
                     color = ext.cardSurface,
                     border = BorderStroke(1.dp, colorScheme.outlineVariant),
                 ) {
@@ -123,21 +128,59 @@ fun SettingsScreen(
                             .padding(TallyDimens.GutterMd),
                         horizontalArrangement = Arrangement.spacedBy(TallyDimens.GutterSm),
                     ) {
-                        ThemeChoiceTile(
+                        SettingsChoiceTile(
+                            label = "Clásico",
+                            icon = Icons.Outlined.Palette,
+                            selected = settings.interfaceStyle == InterfaceStyle.CLASSIC,
+                            onClick = { onSelectInterfaceStyle(InterfaceStyle.CLASSIC) },
+                            modifier = Modifier.weight(1f),
+                        )
+                        SettingsChoiceTile(
+                            label = "Gaming HUD",
+                            icon = Icons.Outlined.SportsEsports,
+                            selected = settings.interfaceStyle == InterfaceStyle.GAMING,
+                            onClick = { onSelectInterfaceStyle(InterfaceStyle.GAMING) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+
+            // Color Mode Selector Section
+            Column(verticalArrangement = Arrangement.spacedBy(TallyDimens.GutterSm)) {
+                Text(
+                    text = "Modo de color",
+                    style = TallyTheme.typography.labelSm,
+                    color = colorScheme.onSurfaceVariant,
+                )
+
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(radii.lg),
+                    color = ext.cardSurface,
+                    border = BorderStroke(1.dp, colorScheme.outlineVariant),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(TallyDimens.GutterMd),
+                        horizontalArrangement = Arrangement.spacedBy(TallyDimens.GutterSm),
+                    ) {
+                        SettingsChoiceTile(
                             label = "Claro",
                             icon = Icons.Outlined.LightMode,
                             selected = settings.themeMode == ThemeMode.LIGHT,
                             onClick = { onSelectThemeMode(ThemeMode.LIGHT) },
                             modifier = Modifier.weight(1f),
                         )
-                        ThemeChoiceTile(
+                        SettingsChoiceTile(
                             label = "Oscuro",
                             icon = Icons.Outlined.DarkMode,
                             selected = settings.themeMode == ThemeMode.DARK,
                             onClick = { onSelectThemeMode(ThemeMode.DARK) },
                             modifier = Modifier.weight(1f),
                         )
-                        ThemeChoiceTile(
+                        SettingsChoiceTile(
                             label = "Sistema",
                             icon = Icons.Outlined.Contrast,
                             selected = settings.themeMode == ThemeMode.SYSTEM,
@@ -158,7 +201,7 @@ fun SettingsScreen(
 
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(TallyDimens.RadiusLg),
+                    shape = RoundedCornerShape(radii.lg),
                     color = ext.cardSurface,
                     border = BorderStroke(1.dp, colorScheme.outlineVariant),
                 ) {
@@ -194,7 +237,7 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun ThemeChoiceTile(
+private fun SettingsChoiceTile(
     label: String,
     icon: ImageVector,
     selected: Boolean,
@@ -203,10 +246,11 @@ private fun ThemeChoiceTile(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val ext = TallyTheme.extendedColors
+    val radii = TallyTheme.radii
 
     Surface(
         modifier = modifier.tallyClickableWithScale(onClick = onClick),
-        shape = RoundedCornerShape(TallyDimens.RadiusMd),
+        shape = RoundedCornerShape(radii.md),
         color = if (selected) colorScheme.primary else ext.controlSurface,
         border = if (selected) null else BorderStroke(1.dp, colorScheme.outlineVariant),
     ) {

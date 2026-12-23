@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +49,9 @@ fun CounterListScreen(
     counters: List<CounterItem>,
     totalCount: Int,
     completedCount: Int,
+    hudLevel: Int,
+    sessionCombo: Int,
+    totalXp: Int,
     selectedFilter: CounterFilter,
     isDark: Boolean,
     onToggleTheme: () -> Unit,
@@ -59,6 +63,8 @@ fun CounterListScreen(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val ext = TallyTheme.extendedColors
+    val radii = TallyTheme.radii
+    val isGaming = TallyTheme.isGaming
 
     val activeLabel = if (totalCount == 1) "activo" else "activos"
     val completedLabel = if (completedCount == 1) "meta alcanzada" else "metas alcanzadas"
@@ -113,7 +119,7 @@ fun CounterListScreen(
                         modifier = Modifier
                             .height(40.dp)
                             .tallyClickableWithScale(onClick = onCreateNew),
-                        shape = RoundedCornerShape(TallyDimens.RadiusXl),
+                        shape = RoundedCornerShape(radii.xl),
                         color = colorScheme.primary,
                     ) {
                         Row(
@@ -139,7 +145,7 @@ fun CounterListScreen(
             HorizontalDivider(thickness = 1.dp, color = ext.subtleDivider)
         }
 
-        // Main Content: Filter Chips + Counter Cards
+        // Main Content: Gaming HUD Bar (if active) + Filter Chips + Counter Cards
         LazyColumn(
             modifier = Modifier
                 .weight(1f)
@@ -150,6 +156,64 @@ fun CounterListScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(TallyDimens.GutterMd),
         ) {
+            if (isGaming) {
+                item(key = "gaming_hud_bar") {
+                    val levelFormatted = hudLevel.toString().padStart(2, '0')
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(radii.lg),
+                        color = ext.cardSurface,
+                        border = BorderStroke(1.dp, colorScheme.outlineVariant),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = TallyDimens.GutterMd, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(RoundedCornerShape(radii.md))
+                                        .background(colorScheme.secondary.copy(alpha = 0.15f)),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Bolt,
+                                        contentDescription = null,
+                                        tint = colorScheme.secondary,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                                Column {
+                                    Text(
+                                        text = "LVL $levelFormatted · RACHA x$sessionCombo",
+                                        style = TallyTheme.typography.labelSm,
+                                        color = colorScheme.onSurface,
+                                    )
+                                    Text(
+                                        text = "Modo HUD activo",
+                                        style = TallyTheme.typography.bodySm,
+                                        color = colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+
+                            Text(
+                                text = "+$totalXp XP",
+                                style = TallyTheme.typography.monoMd,
+                                color = colorScheme.primary,
+                            )
+                        }
+                    }
+                }
+            }
+
             item(key = "filter_row") {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -178,7 +242,7 @@ fun CounterListScreen(
                 item(key = "empty_state") {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(TallyDimens.RadiusLg),
+                        shape = RoundedCornerShape(radii.lg),
                         color = ext.cardSurface,
                         border = BorderStroke(1.dp, colorScheme.outlineVariant),
                     ) {
@@ -207,7 +271,7 @@ fun CounterListScreen(
                                 Spacer(modifier = Modifier.height(TallyDimens.GutterSm))
                                 Surface(
                                     modifier = Modifier.tallyClickableWithScale(onClick = onCreateNew),
-                                    shape = RoundedCornerShape(TallyDimens.RadiusXl),
+                                    shape = RoundedCornerShape(radii.xl),
                                     color = colorScheme.primary,
                                 ) {
                                     Row(
@@ -285,11 +349,12 @@ private fun CounterListCard(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val ext = TallyTheme.extendedColors
+    val radii = TallyTheme.radii
     val reached = counter.isGoalReached
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(TallyDimens.RadiusLg),
+        shape = RoundedCornerShape(radii.lg),
         color = ext.cardSurface,
         border = BorderStroke(1.dp, colorScheme.outlineVariant),
     ) {
@@ -305,7 +370,7 @@ private fun CounterListCard(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(TallyDimens.RadiusMd))
+                        .clip(RoundedCornerShape(radii.md))
                         .clickable(onClick = onOpen)
                         .padding(end = TallyDimens.GutterMd),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -355,7 +420,7 @@ private fun CounterListCard(
                         .widthIn(min = 56.dp)
                         .height(48.dp)
                         .tallyClickableWithScale(onClick = onQuickIncrement),
-                    shape = RoundedCornerShape(TallyDimens.RadiusXl),
+                    shape = RoundedCornerShape(radii.xl),
                     color = if (reached) colorScheme.tertiary else colorScheme.primary,
                 ) {
                     Box(

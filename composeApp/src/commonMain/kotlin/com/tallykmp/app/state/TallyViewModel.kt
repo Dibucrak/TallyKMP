@@ -5,6 +5,7 @@ import com.tallykmp.app.data.TallyRepository
 import com.tallykmp.app.model.AppSettings
 import com.tallykmp.app.model.CounterFilter
 import com.tallykmp.app.model.CounterItem
+import com.tallykmp.app.model.InterfaceStyle
 import com.tallykmp.app.model.ThemeMode
 import com.tallykmp.app.platform.TallyHaptics
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,12 +18,19 @@ data class TallyUiState(
     val activeCounterId: String = "",
     val filter: CounterFilter = CounterFilter.ALL,
     val settings: AppSettings = AppSettings(),
+    val sessionCombo: Int = 1,
 ) {
     val activeCounter: CounterItem?
         get() = counters.firstOrNull { it.id == activeCounterId } ?: counters.firstOrNull()
 
     val completedCount: Int
         get() = counters.count { it.isGoalReached }
+
+    val totalXp: Int
+        get() = counters.sumOf { (it.count * 10) + if (it.isGoalReached) 50 else 0 }
+
+    val hudLevel: Int
+        get() = (totalXp / 100) + 1
 
     val filteredCounters: List<CounterItem>
         get() = when (filter) {
@@ -43,6 +51,7 @@ class TallyViewModel(
             activeCounterId = initial.activeCounterId,
             filter = CounterFilter.ALL,
             settings = initial.settings,
+            sessionCombo = 1,
         ),
     )
     val uiState: StateFlow<TallyUiState> = _uiState.asStateFlow()
@@ -52,7 +61,10 @@ class TallyViewModel(
     fun selectCounter(id: String) {
         updateAndPersist { state ->
             if (state.counters.any { it.id == id }) {
-                state.copy(activeCounterId = id)
+                state.copy(
+                    activeCounterId = id,
+                    sessionCombo = 1,
+                )
             } else {
                 state
             }
@@ -64,15 +76,22 @@ class TallyViewModel(
     }
 
     fun incrementCounter(id: String) {
+        val target = _uiState.value.counters.firstOrNull { it.id == id } ?: return
+        incrementCounterBy(id, target.step)
+    }
+
+    fun incrementCounterBy(id: String, amount: Int) {
+        if (amount <= 0) return
         val currentState = _uiState.value
         val target = currentState.counters.firstOrNull { it.id == id } ?: return
         val wasReached = target.isGoalReached
-        val updatedItem = target.copy(count = (target.count + target.step).coerceAtMost(999_999))
+        val updatedItem = target.copy(count = (target.count + amount).coerceAtMost(999_999))
         val justReachedGoal = !wasReached && updatedItem.isGoalReached
 
         updateAndPersist { state ->
             state.copy(
                 counters = state.counters.map { if (it.id == id) updatedItem else it },
+                sessionCombo = state.sessionCombo + 1,
             )
         }
 
@@ -101,6 +120,7 @@ class TallyViewModel(
         updateAndPersist { state ->
             state.copy(
                 counters = state.counters.map { if (it.id == id) it.copy(count = 0) else it },
+                sessionCombo = 1,
             )
         }
         if (currentState.settings.hapticFeedbackEnabled) {
@@ -134,6 +154,7 @@ class TallyViewModel(
             state.copy(
                 counters = state.counters + newItem,
                 activeCounterId = newItem.id,
+                sessionCombo = 1,
             )
         }
         return newItem
@@ -170,7 +191,17 @@ class TallyViewModel(
             } else {
                 state.activeCounterId
             }
-            state.copy(counters = remaining, activeCounterId = nextActive)
+            state.copy(
+                counters = remaining,
+                activeCounterId = nextActive,
+                sessionCombo = 1,
+            )
+        }
+    }
+
+    fun setInterfaceStyle(style: InterfaceStyle) {
+        updateAndPersist { state ->
+            state.copy(settings = state.settings.copy(interfaceStyle = style))
         }
     }
 

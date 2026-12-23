@@ -67,7 +67,10 @@ fun App(
         }
     }
 
-    TallyKmpTheme(themeMode = uiState.settings.themeMode) {
+    TallyKmpTheme(
+        interfaceStyle = uiState.settings.interfaceStyle,
+        themeMode = uiState.settings.themeMode,
+    ) {
         AnimatedContent(
             targetState = currentRoute,
             transitionSpec = {
@@ -81,6 +84,9 @@ fun App(
                         counters = uiState.filteredCounters,
                         totalCount = uiState.counters.size,
                         completedCount = uiState.completedCount,
+                        hudLevel = uiState.hudLevel,
+                        sessionCombo = uiState.sessionCombo,
+                        totalXp = uiState.totalXp,
                         selectedFilter = uiState.filter,
                         isDark = isDark,
                         onToggleTheme = { viewModel.toggleLightDarkTheme(isDark) },
@@ -109,6 +115,7 @@ fun App(
                         ActiveCounterScreen(
                             counter = active,
                             allCounters = uiState.counters,
+                            sessionCombo = uiState.sessionCombo,
                             isDark = isDark,
                             onBackToList = { currentRoute = TallyRoute.CounterList },
                             onToggleTheme = { viewModel.toggleLightDarkTheme(isDark) },
@@ -118,6 +125,7 @@ fun App(
                             },
                             onSelectCounter = viewModel::selectCounter,
                             onIncrement = { viewModel.incrementCounter(active.id) },
+                            onIncrementBy = { amount -> viewModel.incrementCounterBy(active.id, amount) },
                             onDecrement = { viewModel.decrementCounter(active.id) },
                             onReset = { viewModel.resetCounter(active.id) },
                             onUpdateCounter = { title, goal, step ->
@@ -152,6 +160,7 @@ fun App(
                         settings = uiState.settings,
                         isDark = isDark,
                         onToggleTheme = { viewModel.toggleLightDarkTheme(isDark) },
+                        onSelectInterfaceStyle = viewModel::setInterfaceStyle,
                         onSelectThemeMode = viewModel::setThemeMode,
                         onToggleHapticFeedback = viewModel::setHapticFeedbackEnabled,
                         onToggleGoalReachedAlert = viewModel::setGoalReachedAlertEnabled,

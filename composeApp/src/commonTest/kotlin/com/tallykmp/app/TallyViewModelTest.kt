@@ -3,6 +3,7 @@ package com.tallykmp.app
 import com.tallykmp.app.data.KeyValueStorage
 import com.tallykmp.app.data.TallyRepository
 import com.tallykmp.app.model.CounterFilter
+import com.tallykmp.app.model.InterfaceStyle
 import com.tallykmp.app.model.ThemeMode
 import com.tallykmp.app.platform.TallyHaptics
 import com.tallykmp.app.state.TallyViewModel
@@ -44,31 +45,37 @@ class TallyViewModelTest {
         assertTrue(state.counters.isEmpty())
         assertEquals(0, state.completedCount)
         assertNull(state.activeCounter)
+        assertEquals(InterfaceStyle.CLASSIC, state.settings.interfaceStyle)
+        assertEquals(1, state.hudLevel)
+        assertEquals(0, state.totalXp)
     }
 
     @Test
-    fun incrementTriggersGoalReachedHapticOnlyWhenCrossingGoal() {
+    fun incrementAndQuickMultipliersTriggerGoalHapticAndCombo() {
         val storage = InMemoryStorage()
         val haptics = FakeHaptics()
         val vm = TallyViewModel(TallyRepository(storage), haptics)
 
-        val created = vm.createCounter(title = "Vasos de agua", goal = 2, step = 1)
+        val created = vm.createCounter(title = "Partidas ganadas", goal = 10, step = 1)
         assertNotNull(created)
-        assertEquals(0, created.count)
 
-        vm.incrementCounter(created.id) // 1 / 2
+        vm.incrementCounterBy(created.id, 2) // 2 / 10
+        assertEquals(2, vm.uiState.value.activeCounter?.count)
+        assertEquals(2, vm.uiState.value.sessionCombo)
         assertEquals(1, haptics.tapCount)
         assertEquals(0, haptics.goalReachedCount)
 
-        vm.incrementCounter(created.id) // 2 / 2 -> reaches goal!
-        assertEquals(1, haptics.tapCount)
+        vm.incrementCounterBy(created.id, 5) // 7 / 10
+        assertEquals(7, vm.uiState.value.activeCounter?.count)
+        assertEquals(3, vm.uiState.value.sessionCombo)
+
+        vm.incrementCounterBy(created.id, 10) // 17 / 10 -> crosses goal!
+        assertEquals(17, vm.uiState.value.activeCounter?.count)
+        assertEquals(4, vm.uiState.value.sessionCombo)
         assertEquals(1, haptics.goalReachedCount)
         assertTrue(vm.uiState.value.activeCounter!!.isGoalReached)
-
-        vm.incrementCounter(created.id) // 3 / 2 -> already reached, normal tap
-        assertEquals(2, haptics.tapCount)
-        assertEquals(1, haptics.goalReachedCount)
-        assertEquals(1, vm.uiState.value.activeCounter!!.overflow)
+        assertEquals(220, vm.uiState.value.totalXp) // 17*10 + 50 bonus
+        assertEquals(3, vm.uiState.value.hudLevel) // (220 / 100) + 1
     }
 
     @Test
@@ -80,12 +87,14 @@ class TallyViewModelTest {
         vm.incrementCounter(created.id)
         vm.incrementCounter(created.id)
         assertEquals(10, vm.uiState.value.activeCounter?.count)
+        assertEquals(3, vm.uiState.value.sessionCombo)
 
         vm.decrementCounter(created.id)
         assertEquals(5, vm.uiState.value.activeCounter?.count)
 
         vm.resetCounter(created.id)
         assertEquals(0, vm.uiState.value.activeCounter?.count)
+        assertEquals(1, vm.uiState.value.sessionCombo)
 
         vm.decrementCounter(created.id)
         assertEquals(0, vm.uiState.value.activeCounter?.count)
@@ -96,7 +105,7 @@ class TallyViewModelTest {
     }
 
     @Test
-    fun filtersAndPersistenceRoundTripCorrectly() {
+    fun gamingStyleThemeFiltersAndPersistenceRoundTripCorrectly() {
         val storage = InMemoryStorage()
         val vm1 = TallyViewModel(TallyRepository(storage), FakeHaptics())
 
@@ -112,12 +121,14 @@ class TallyViewModelTest {
         assertEquals(1, vm1.uiState.value.filteredCounters.size)
         assertEquals("Personas en sala", vm1.uiState.value.filteredCounters.first().title)
 
+        vm1.setInterfaceStyle(InterfaceStyle.GAMING)
         vm1.setThemeMode(ThemeMode.DARK)
         vm1.setHapticFeedbackEnabled(false)
         vm1.updateCounter(c1.id, "Personas en auditorio", 50, 5)
 
         // Reload from storage into a brand-new ViewModel
         val vm2 = TallyViewModel(TallyRepository(storage), FakeHaptics())
+        assertEquals(InterfaceStyle.GAMING, vm2.uiState.value.settings.interfaceStyle)
         assertEquals(ThemeMode.DARK, vm2.uiState.value.settings.themeMode)
         assertFalse(vm2.uiState.value.settings.hapticFeedbackEnabled)
         val reloadedC1 = vm2.uiState.value.counters.first { it.id == c1.id }

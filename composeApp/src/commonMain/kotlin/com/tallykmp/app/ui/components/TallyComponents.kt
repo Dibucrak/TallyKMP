@@ -33,6 +33,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -42,7 +43,6 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -84,11 +84,12 @@ fun Modifier.tallyClickableWithScale(
     role: Role? = Role.Button,
     onClick: () -> Unit,
 ): Modifier = composed {
+    val tapDuration = TallyTheme.motion.tapPressDurationMs
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (isPressed && enabled) pressedScale else 1f,
-        animationSpec = tween(durationMillis = 90, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = tapDuration, easing = FastOutSlowInEasing),
         label = "tallyPressScale",
     )
     this
@@ -197,15 +198,16 @@ fun TallyProgressBar(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val ext = TallyTheme.extendedColors
+    val fillDuration = TallyTheme.motion.progressFillDurationMs
 
     val animatedProgress by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 220, easing = TallyProgressEasing),
+        animationSpec = tween(durationMillis = fillDuration, easing = TallyProgressEasing),
         label = "progressFill",
     )
     val fillColor by animateColorAsState(
         targetValue = if (isGoalReached) colorScheme.tertiary else ext.progressActiveFill,
-        animationSpec = tween(durationMillis = 220, easing = TallyProgressEasing),
+        animationSpec = tween(durationMillis = fillDuration, easing = TallyProgressEasing),
         label = "progressColor",
     )
 
@@ -234,16 +236,17 @@ fun GoalStatusBadge(
     modifier: Modifier = Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val fillDuration = TallyTheme.motion.progressFillDurationMs
     val reached = counter.isGoalReached
 
     val bgColor by animateColorAsState(
         targetValue = if (reached) colorScheme.tertiary else colorScheme.surfaceContainer,
-        animationSpec = tween(durationMillis = 220, easing = TallyProgressEasing),
+        animationSpec = tween(durationMillis = fillDuration, easing = TallyProgressEasing),
         label = "statusBg",
     )
     val fgColor by animateColorAsState(
         targetValue = if (reached) colorScheme.onTertiary else colorScheme.onSurfaceVariant,
-        animationSpec = tween(durationMillis = 220, easing = TallyProgressEasing),
+        animationSpec = tween(durationMillis = fillDuration, easing = TallyProgressEasing),
         label = "statusFg",
     )
 
@@ -288,6 +291,7 @@ fun TallyTextInput(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val ext = TallyTheme.extendedColors
+    val radii = TallyTheme.radii
 
     BasicTextField(
         value = value,
@@ -300,12 +304,12 @@ fun TallyTextInput(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(TallyDimens.RadiusMd))
+                    .clip(RoundedCornerShape(radii.md))
                     .background(ext.inputSurface)
                     .border(
                         width = 1.dp,
                         color = colorScheme.outlineVariant,
-                        shape = RoundedCornerShape(TallyDimens.RadiusMd),
+                        shape = RoundedCornerShape(radii.md),
                     )
                     .padding(horizontal = TallyDimens.GutterMd, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -344,6 +348,7 @@ fun TallyCheckbox(
     modifier: Modifier = Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val radii = TallyTheme.radii
     val bgColor by animateColorAsState(
         targetValue = if (checked) colorScheme.primary else colorScheme.surfaceContainer,
         animationSpec = tween(durationMillis = 120),
@@ -353,12 +358,12 @@ fun TallyCheckbox(
     Box(
         modifier = modifier
             .size(22.dp)
-            .clip(RoundedCornerShape(TallyDimens.RadiusSm))
+            .clip(RoundedCornerShape(radii.sm))
             .background(bgColor)
             .border(
                 width = if (checked) 0.dp else 1.dp,
                 color = if (checked) Color.Transparent else colorScheme.outlineVariant,
-                shape = RoundedCornerShape(TallyDimens.RadiusSm),
+                shape = RoundedCornerShape(radii.sm),
             )
             .clickable(role = Role.Checkbox) { onCheckedChange(!checked) },
         contentAlignment = Alignment.Center,
@@ -391,7 +396,6 @@ fun CounterOneIcon(
             style = Stroke(width = strokePx),
         )
 
-        // Crisp numeral "1" centered inside the circle (matches Material Symbols counter_1)
         val topY = center.y - radius * 0.42f
         val bottomY = center.y + radius * 0.44f
         val stemX = center.x + radius * 0.04f
@@ -475,12 +479,13 @@ private fun BottomNavTabItem(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val ext = TallyTheme.extendedColors
+    val radii = TallyTheme.radii
     val tint = if (selected) colorScheme.primary else colorScheme.onSurfaceVariant
     val bgColor = if (selected) ext.navActiveBackground else Color.Transparent
 
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(TallyDimens.RadiusXl))
+            .clip(RoundedCornerShape(radii.xl))
             .background(bgColor)
             .clickable(role = Role.Tab, onClick = onClick)
             .padding(vertical = 8.dp),
@@ -506,6 +511,7 @@ fun EditCounterDialog(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val ext = TallyTheme.extendedColors
+    val radii = TallyTheme.radii
 
     var titleText by remember(counter.id) { mutableStateOf(counter.title) }
     var goalText by remember(counter.id) { mutableStateOf(counter.goal.toString()) }
@@ -522,7 +528,7 @@ fun EditCounterDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = TallyDimens.GutterMd),
-            shape = RoundedCornerShape(TallyDimens.RadiusXl),
+            shape = RoundedCornerShape(radii.xl),
             color = ext.cardSurface,
             border = BorderStroke(1.dp, colorScheme.outlineVariant),
         ) {
@@ -614,7 +620,7 @@ fun EditCounterDialog(
                                     modifier = Modifier
                                         .weight(1f)
                                         .tallyClickableWithScale { selectedStep = stepOption },
-                                    shape = RoundedCornerShape(TallyDimens.RadiusMd),
+                                    shape = RoundedCornerShape(radii.md),
                                     color = if (active) colorScheme.primary else ext.controlSurface,
                                     border = if (active) null else BorderStroke(1.dp, colorScheme.outlineVariant),
                                 ) {
@@ -642,7 +648,7 @@ fun EditCounterDialog(
                     if (canDelete) {
                         Surface(
                             modifier = Modifier.tallyClickableWithScale(onClick = onDelete),
-                            shape = RoundedCornerShape(TallyDimens.RadiusMd),
+                            shape = RoundedCornerShape(radii.md),
                             color = colorScheme.errorContainer.copy(alpha = 0.55f),
                         ) {
                             Box(
@@ -664,7 +670,7 @@ fun EditCounterDialog(
                     Row(horizontalArrangement = Arrangement.spacedBy(TallyDimens.GutterSm)) {
                         Surface(
                             modifier = Modifier.tallyClickableWithScale(onClick = onDismiss),
-                            shape = RoundedCornerShape(TallyDimens.RadiusXl),
+                            shape = RoundedCornerShape(radii.xl),
                             color = colorScheme.surfaceContainer,
                         ) {
                             Text(
@@ -681,12 +687,13 @@ fun EditCounterDialog(
                             modifier = Modifier.tallyClickableWithScale(
                                 enabled = isValid,
                                 onClick = {
-                                    if (isValid && parsedGoal != null) {
-                                        onSave(titleText.trim(), parsedGoal, selectedStep)
+                                    val validGoal = parsedGoal
+                                    if (isValid && validGoal != null) {
+                                        onSave(titleText.trim(), validGoal, selectedStep)
                                     }
                                 },
                             ),
-                            shape = RoundedCornerShape(TallyDimens.RadiusXl),
+                            shape = RoundedCornerShape(radii.xl),
                             color = if (isValid) colorScheme.primary else colorScheme.primary.copy(alpha = 0.4f),
                         ) {
                             Text(
@@ -716,6 +723,7 @@ fun CounterSwitcherDialog(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val ext = TallyTheme.extendedColors
+    val radii = TallyTheme.radii
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -725,7 +733,7 @@ fun CounterSwitcherDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = TallyDimens.GutterMd),
-            shape = RoundedCornerShape(TallyDimens.RadiusXl),
+            shape = RoundedCornerShape(radii.xl),
             color = ext.cardSurface,
             border = BorderStroke(1.dp, colorScheme.outlineVariant),
         ) {
@@ -771,7 +779,7 @@ fun CounterSwitcherDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .tallyClickableWithScale { onSelect(item.id) },
-                            shape = RoundedCornerShape(TallyDimens.RadiusLg),
+                            shape = RoundedCornerShape(radii.lg),
                             color = if (isActive) ext.navActiveBackground else ext.controlSurface,
                             border = BorderStroke(
                                 width = 1.dp,
@@ -817,7 +825,7 @@ fun CounterSwitcherDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .tallyClickableWithScale(onClick = onCreateNew),
-                    shape = RoundedCornerShape(TallyDimens.RadiusXl),
+                    shape = RoundedCornerShape(radii.xl),
                     color = colorScheme.primary,
                 ) {
                     Row(

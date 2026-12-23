@@ -23,7 +23,9 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.RestartAlt
+import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -36,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.tallykmp.app.model.CounterItem
 import com.tallykmp.app.ui.components.CounterSwitcherDialog
@@ -53,12 +56,14 @@ import com.tallykmp.app.ui.theme.TallyTheme
 fun ActiveCounterScreen(
     counter: CounterItem,
     allCounters: List<CounterItem>,
+    sessionCombo: Int,
     isDark: Boolean,
     onBackToList: () -> Unit,
     onToggleTheme: () -> Unit,
     onNavigateCreate: () -> Unit,
     onSelectCounter: (String) -> Unit,
     onIncrement: () -> Unit,
+    onIncrementBy: (Int) -> Unit,
     onDecrement: () -> Unit,
     onReset: () -> Unit,
     onUpdateCounter: (title: String, goal: Int, step: Int) -> Unit,
@@ -66,6 +71,8 @@ fun ActiveCounterScreen(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val ext = TallyTheme.extendedColors
+    val radii = TallyTheme.radii
+    val isGaming = TallyTheme.isGaming
 
     var showEditModal by remember { mutableStateOf(false) }
     var showSwitcherModal by remember { mutableStateOf(false) }
@@ -122,7 +129,7 @@ fun ActiveCounterScreen(
         ) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(TallyDimens.RadiusLg),
+                shape = RoundedCornerShape(radii.lg),
                 color = ext.cardSurface,
                 border = BorderStroke(1.dp, colorScheme.outlineVariant),
             ) {
@@ -130,6 +137,45 @@ fun ActiveCounterScreen(
                     modifier = Modifier.padding(TallyDimens.GutterLg),
                     verticalArrangement = Arrangement.spacedBy(TallyDimens.GutterLg),
                 ) {
+                    // Gaming HUD Mission Bar (shown only in Gaming HUD style)
+                    if (isGaming) {
+                        Column(verticalArrangement = Arrangement.spacedBy(TallyDimens.GutterSm)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(radii.sm))
+                                        .background(colorScheme.primary.copy(alpha = 0.15f))
+                                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.SportsEsports,
+                                        contentDescription = null,
+                                        tint = colorScheme.primary,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                    Text(
+                                        text = if (counter.isGoalReached) "MISIÓN COMPLETADA" else "MISIÓN ACTIVA",
+                                        style = TallyTheme.typography.labelSm,
+                                        color = colorScheme.primary,
+                                    )
+                                }
+
+                                Text(
+                                    text = "COMBO x$sessionCombo · +${counter.count * 10} XP",
+                                    style = TallyTheme.typography.monoSm,
+                                    color = colorScheme.secondary,
+                                )
+                            }
+                            HorizontalDivider(thickness = 1.dp, color = ext.subtleDivider)
+                        }
+                    }
+
                     // Counter Title & Goal Header
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -196,7 +242,7 @@ fun ActiveCounterScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = TallyDimens.GutterLg),
+                            .padding(vertical = TallyDimens.GutterMd),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(TallyDimens.GutterSm),
                     ) {
@@ -273,14 +319,14 @@ fun ActiveCounterScreen(
                             enabled = canDecrement,
                             onClick = onDecrement,
                         ),
-                    shape = RoundedCornerShape(TallyDimens.RadiusXl),
+                    shape = RoundedCornerShape(radii.xl),
                     color = ext.controlSurface,
                     border = BorderStroke(1.dp, colorScheme.outlineVariant),
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = TallyDimens.GutterMd, vertical = 16.dp),
+                            .padding(horizontal = TallyDimens.GutterMd, vertical = 14.dp),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -303,14 +349,14 @@ fun ActiveCounterScreen(
                     modifier = Modifier
                         .weight(1f)
                         .tallyClickableWithScale(onClick = onReset),
-                    shape = RoundedCornerShape(TallyDimens.RadiusXl),
+                    shape = RoundedCornerShape(radii.xl),
                     color = ext.controlSurface,
                     border = BorderStroke(1.dp, colorScheme.outlineVariant),
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = TallyDimens.GutterMd, vertical = 16.dp),
+                            .padding(horizontal = TallyDimens.GutterMd, vertical = 14.dp),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -330,16 +376,46 @@ fun ActiveCounterScreen(
                 }
             }
 
+            // Quick Multi-Increment Row: +2, +5, +10
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(TallyDimens.GutterSm),
+            ) {
+                listOf(2, 5, 10).forEach { quickAdd ->
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .tallyClickableWithScale { onIncrementBy(quickAdd) },
+                        shape = RoundedCornerShape(radii.xl),
+                        color = ext.controlSurface,
+                        border = BorderStroke(1.dp, colorScheme.outlineVariant),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = TallyDimens.GutterMd, vertical = 10.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = "+$quickAdd",
+                                style = TallyTheme.typography.monoMd,
+                                color = colorScheme.primary,
+                            )
+                        }
+                    }
+                }
+            }
+
             // Primary Giant Tap Button (+step)
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 120.dp)
+                    .heightIn(min = 116.dp)
                     .tallyClickableWithScale(
                         pressedScale = 0.97f,
                         onClick = onIncrement,
                     ),
-                shape = RoundedCornerShape(TallyDimens.RadiusXl),
+                shape = RoundedCornerShape(radii.xl),
                 color = colorScheme.primary,
             ) {
                 Column(
@@ -357,11 +433,11 @@ fun ActiveCounterScreen(
                             imageVector = Icons.Outlined.AddCircleOutline,
                             contentDescription = null,
                             tint = colorScheme.onPrimary,
-                            modifier = Modifier.size(34.dp),
+                            modifier = Modifier.size(30.dp),
                         )
                         Text(
                             text = "+${counter.step}",
-                            style = TallyTheme.typography.displayLgMobile,
+                            style = TallyTheme.typography.headlineLg,
                             color = colorScheme.onPrimary,
                         )
                     }
